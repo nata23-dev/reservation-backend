@@ -1,0 +1,97 @@
+---
+description: Java 25 and Spring Boot best practices for this backend service
+alwaysApply: true
+---
+
+# Spring Boot & Java 25 — Reglas del proyecto
+
+## Estructura del proyecto
+
+Paquete base: `com.bduenas.reservation`
+
+```
+src/main/java/com/bduenas/reservation/
+├── BackendReservasApplication.java    # Clase principal
+├── config/                             # Configuración (CORS, beans, seguridad)
+├── controller/                         # REST controllers (@RestController)
+├── service/                            # Lógica de negocio (@Service)
+├── repository/                         # Acceso a datos (@Repository / JpaRepository)
+├── entity/                             # Entidades JPA (@Entity)
+├── dto/                                # DTOs como Java records (request/response)
+├── exception/                          # Excepciones y @ControllerAdvice
+└── mapper/                             # Opcional: mapeo Entity ↔ DTO
+```
+
+- **Nombres**: clases, métodos y atributos **siempre en inglés**.
+
+---
+
+## Java 25 y estilo
+
+- Usar características de Java 21+ donde aplique: `record`, `sealed` si encaja, `var` cuando mejore legibilidad sin ocultar tipos importantes.
+- Preferir inmutabilidad: records para DTOs, campos `final` donde sea posible.
+- Evitar nulls innecesarios: usar `Optional` en retornos que pueden no tener valor, y validación con Bean Validation en DTOs.
+
+---
+
+## DTOs con Java records
+
+- **Todos los DTOs** (request/response) deben ser **Java records**.
+- Incluir validaciones con Bean Validation (`@NotNull`, `@Size`, `@Valid`, etc.) en los componentes del record.
+- Documentar con Javadoc el record y cada componente si no es obvio.
+
+```java
+/**
+ * Request body for creating a table reservation.
+ */
+public record CreateReservationRequest(
+    @NotNull Long tableId,
+    @NotNull @Future LocalDateTime scheduledAt,
+    @NotBlank @Size(max = 500) String customerNotes
+) {}
+```
+
+---
+
+## Javadoc en métodos públicos
+
+- **Todo método público** (controller, service, utilidades expuestas) debe tener **Javadoc actualizado**.
+- Incluir: descripción breve, `@param` para cada parámetro, `@return` cuando aplique, `@throws` para excepciones declaradas.
+
+```java
+/**
+ * Finds a reservation by its unique identifier.
+ *
+ * @param id the reservation ID
+ * @return the reservation if found
+ * @throws ResourceNotFoundException if no reservation exists with the given id
+ */
+public ReservationResponse findById(Long id) { ... }
+```
+
+---
+
+## Capas y responsabilidades
+
+- **Controller**: solo HTTP (entrada/salida), delegar a service. No lógica de negocio.
+- **Service**: orquestación y reglas de negocio. Transacciones con `@Transactional` cuando modifiquen datos.
+- **Repository**: interfaces que extiendan `JpaRepository` o `CrudRepository`; nombres de métodos por convención de Spring Data cuando sea posible.
+- **Entity**: entidades JPA con nombres en inglés; evitar exponer entidades directamente en APIs (usar DTOs).
+
+---
+
+## REST y validación
+
+- Usar DTOs (records) en los cuerpos de petición y respuestas; no exponer entidades.
+- Validar entrada con `@Valid` en los parámetros de controller que reciban DTOs.
+- Manejar errores de validación y negocio de forma uniforme en `@ControllerAdvice` (en `exception/`).
+
+---
+
+## Resumen de cumplimiento
+
+- [ ] Clases, métodos y atributos en **inglés**.
+- [ ] DTOs como **Java records** con validación.
+- [ ] **Javadoc** en todos los métodos públicos.
+- [ ] Respetar la **estructura de paquetes** indicada.
+- [ ] Código alineado con **Java 25** y buenas prácticas Spring Boot.
